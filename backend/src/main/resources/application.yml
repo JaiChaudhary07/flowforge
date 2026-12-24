@@ -25,10 +25,27 @@ spring:
       ssl:
         enabled: ${SPRING_DATA_REDIS_SSL_ENABLED:false}
 
+  mail:
+    host: ${SPRING_MAIL_HOST:}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
 server:
   port: ${PORT:8080}
 
 flowforge:
+  email:
+    # Auto-detects if blank: resend (if RESEND_API_KEY set) -> smtp (if SPRING_MAIL_HOST set) -> simulated
+    provider: ${EMAIL_PROVIDER:}
+    from: ${EMAIL_FROM:FlowForge <onboarding@resend.dev>}
+    resend-api-key: ${RESEND_API_KEY:}
   streams:
     high: flowforge:jobs:high
     default: flowforge:jobs:default
