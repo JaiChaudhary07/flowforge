@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: flowforge-backend
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://${MYSQLHOST:localhost}:${MYSQLPORT:3307}/${MYSQLDATABASE:flowforge}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:${MYSQLUSER:flowforge}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${MYSQLPASSWORD:flowforgepassword}}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:${REDISHOST:localhost}}
+      port: ${SPRING_DATA_REDIS_PORT:${REDISPORT:6379}}
+      password: ${SPRING_DATA_REDIS_PASSWORD:${REDISPASSWORD:}}
+
+server:
+  port: ${PORT:8080}
+
+flowforge:
+  streams:
+    high: flowforge:jobs:high
+    default: flowforge:jobs:default
+    low: flowforge:jobs:low
+    dlq: flowforge:jobs:dlq
+    consumer-group: flowforge-workers
+  jwt:
+    # Base64-encoded 256-bit dev secret; ALWAYS override with JWT_SECRET in production
+    secret: ${JWT_SECRET:Zmxvd2ZvcmdlLWRldi1zZWNyZXQta2V5LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLTIwMjY=}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

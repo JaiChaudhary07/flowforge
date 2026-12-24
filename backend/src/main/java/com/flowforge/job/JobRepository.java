@@ -1,0 +1,13 @@
+package com.flowforge.job;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface JobRepository extends JpaRepository<Job, UUID> {
+    List<Job> findByStatusOrderByCreatedAtDesc(JobStatus status);
+    List<Job> findAllByOrderByCreatedAtDesc();
+    long countByStatus(JobStatus status);
+    long deleteByStatus(JobStatus status);
+}
