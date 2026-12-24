@@ -1,69 +1,67 @@
-# Deploying FlowForge to Railway (Recommended)
+# Deploying FlowForge for $0/month (Free Stack)
 
-FlowForge is pre-configured for **Railway** because Railway provides managed **MySQL**, managed **Redis**, Docker **Spring Boot**, and **Nginx React** in one project.
+This stack uses genuinely free tiers (no credit card required on TiDB Cloud, Aiven Valkey, Render Free, or Vercel Hobby):
 
-## Step 1 — Push to GitHub
-Create a new empty repository on GitHub, then from `d:\flowforge`:
-```powershell
-git remote add origin https://github.com/<your-username>/flowforge.git
-git branch -M main
-git push -u origin main
-```
-
-## Step 2 — Create a Railway Project with MySQL & Redis
-1. Go to [railway.com](https://railway.com) → **New Project** → **Deploy from GitHub repo** → choose `flowforge`.
-2. Add databases inside the same project:
-   - **+ New → Database → Add MySQL**
-   - **+ New → Database → Add Redis**
-
-## Step 3 — Configure the `backend` Service
-1. **+ New → GitHub Repo** → select `flowforge`.
-2. Open **Settings**:
-   - **Root Directory:** `/backend`
-   - *(It automatically detects `backend/Dockerfile` and `backend/railway.json` with healthcheck `/api/health`.)*
-3. Open **Variables** and add:
-   ```env
-   MYSQLHOST=${{MySQL.MYSQLHOST}}
-   MYSQLPORT=${{MySQL.MYSQLPORT}}
-   MYSQLDATABASE=${{MySQL.MYSQLDATABASE}}
-   MYSQLUSER=${{MySQL.MYSQLUSER}}
-   MYSQLPASSWORD=${{MySQL.MYSQLPASSWORD}}
-   REDISHOST=${{Redis.REDISHOST}}
-   REDISPORT=${{Redis.REDISPORT}}
-   REDISPASSWORD=${{Redis.REDISPASSWORD}}
-   JWT_SECRET=<generate a random 32-byte base64 string>
-   CORS_ALLOWED_ORIGINS=https://*.up.railway.app
-   ```
-   Generate `JWT_SECRET` in PowerShell:
-   ```powershell
-   [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
-   ```
-4. Under **Settings → Networking**, click **Generate Domain** (for Swagger UI & direct API access).
-
-## Step 4 — Configure the `frontend` Service
-1. **+ New → GitHub Repo** → select `flowforge`.
-2. Open **Settings**:
-   - **Root Directory:** `/frontend`
-   - *(Automatically detects `frontend/Dockerfile` and `frontend/railway.json`.)*
-3. Open **Variables** and add:
-   ```env
-   BACKEND_URL=http://${{backend.RAILWAY_PRIVATE_DOMAIN}}:${{backend.PORT}}
-   ```
-   *(Replace `backend` if your backend service has a different name. If private networking is unavailable, set `BACKEND_URL=https://<your-backend-domain>`.)*
-4. Under **Settings → Networking**, click **Generate Domain**.
-
-## Step 5 — Verify Live Deployment
-- Open `https://<your-frontend-domain>` → register your first account!
-- Check navbar badge shows **`Live`** (WebSocket `wss://` proxied automatically through Nginx).
-- Open `https://<your-backend-domain>/api/health` → `{"status":"UP",...}`.
-- Tighten `CORS_ALLOWED_ORIGINS` on `backend` to your exact frontend domain (`https://<your-frontend-domain>`) once live.
+| Layer | Service | Why |
+|-------|---------|-----|
+| **MySQL Database** | **TiDB Cloud Starter** (`tidbcloud.com`) | 5 GiB free, MySQL wire-compatible |
+| **Redis (Streams)** | **Aiven for Valkey** (`aiven.io`) | 1 GB RAM free, no daily command cap |
+| **Backend (Docker)** | **Render** (`render.com` Free Web Service) | Runs `backend/Dockerfile` with `/api/health` |
+| **Frontend (React)** | **Vercel** (`vercel.com` Hobby) | Fast CDN + HTTPS, deploys from `frontend/` |
 
 ---
 
-### Alternative: Self-Hosted VPS with Docker Compose
-```bash
-git clone <your-repo-url> flowforge && cd flowforge
-cp .env.example .env   # edit JWT_SECRET and CORS_ALLOWED_ORIGINS
-docker compose --profile full up -d --build
-```
-Frontend runs on port `3000`, backend on `8080`. Put Caddy, Nginx, or Cloudflare in front for HTTPS.
+## Step 1 — Create Free MySQL Database (TiDB Cloud Starter)
+1. Sign up at [tidbcloud.com](https://tidbcloud.com) → **Create Cluster** → choose **Starter** (Free).
+2. Click **Connect** → copy **Host**, **Port** (`4000`), **Username**, and **Password**.
+3. Your JDBC URL will be:
+   ```text
+   jdbc:mysql://<HOST>:4000/flowforge?sslMode=VERIFY_IDENTITY&useSSL=true&enabledTLSProtocols=TLSv1.2,TLSv1.3
+   ```
+   *(If `flowforge` database doesn't exist yet, create it once in TiDB SQL Editor: `CREATE DATABASE flowforge;`)*
+
+## Step 2 — Create Free Redis / Valkey (Aiven)
+1. Sign up at [aiven.io](https://aiven.io) → **Create Service** → choose **Valkey** → **Free** plan (1 GB RAM).
+2. Once **Running**, copy **Host**, **Port**, and **Password** (note: Valkey on Aiven requires SSL/TLS!).
+
+## Step 3 — Deploy Backend on Render (Free Web Service)
+1. Sign up at [render.com](https://render.com) → **New +** → **Web Service**.
+2. Connect GitHub repo **`JaiChaudhary07/flowforge`**.
+3. Configure:
+   - **Root Directory:** `backend`
+   - **Runtime:** `Docker` *(auto-detects `backend/Dockerfile`)*
+   - **Instance Type:** `Free`
+   - **Health Check Path:** `/api/health`
+4. Add **Environment Variables**:
+   ```env
+   SPRING_DATASOURCE_URL=jdbc:mysql://<TIDB_HOST>:4000/flowforge?sslMode=VERIFY_IDENTITY&useSSL=true&enabledTLSProtocols=TLSv1.2,TLSv1.3
+   SPRING_DATASOURCE_USERNAME=<TIDB_USER>
+   SPRING_DATASOURCE_PASSWORD=<TIDB_PASSWORD>
+   SPRING_DATA_REDIS_HOST=<AIVEN_VALKEY_HOST>
+   SPRING_DATA_REDIS_PORT=<AIVEN_VALKEY_PORT>
+   SPRING_DATA_REDIS_PASSWORD=<AIVEN_VALKEY_PASSWORD>
+   SPRING_DATA_REDIS_SSL_ENABLED=true
+   JWT_SECRET=<paste your generated 32-byte base64 secret>
+   CORS_ALLOWED_ORIGINS=https://*.vercel.app
+   ```
+5. Click **Create Web Service**. Once live, copy its URL (e.g., `https://flowforge-backend.onrender.com`) and verify `/api/health` returns `{"status":"UP"}`.
+
+## Step 4 — Deploy Frontend on Vercel (Free Hobby)
+1. Sign up at [vercel.com](https://vercel.com) → **Add New → Project** → import **`JaiChaudhary07/flowforge`**.
+2. Configure:
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** `Vite`
+3. Add **Environment Variables** (replace with your real Render URL):
+   ```env
+   VITE_API_BASE_URL=https://<your-render-backend>.onrender.com
+   VITE_WS_URL=wss://<your-render-backend>.onrender.com/ws
+   ```
+4. Click **Deploy**.
+5. *(Recommended)* Back in Render, tighten `CORS_ALLOWED_ORIGINS` to your exact Vercel URL (`https://<your-app>.vercel.app`).
+
+*(Note: Render's free backend sleeps after 15 minutes of inactivity — the first request after sleep takes ~30–60s to wake up.)*
+
+---
+
+## Alternative: Railway Paid ($5/mo) or Self-Hosted VPS
+If you ever switch to Railway later, `backend/railway.json` and `frontend/railway.json` remain in the repo, and `docker compose --profile full up -d --build` works on any Docker VPS.
